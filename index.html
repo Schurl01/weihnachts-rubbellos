@@ -392,7 +392,17 @@
     if (!entry) return null;
     const key = await crypto.subtle.importKey('raw', bits.slice(32), 'AES-GCM', false, ['decrypt']);
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(entry.iv) }, key, b64d(entry.ct));
-    return JSON.parse(new TextDecoder().decode(plain).trim());
+    const res = JSON.parse(new TextDecoder().decode(plain).trim());
+    res.sid = entry.id.slice(0, 10);
+    return res;
+  }
+
+  /* ---------- Anonymer Zähler (nur Los-Kennung, keine Namen oder Geräte) ---------- */
+  const STATS_URL = 'https://abacus.jasoncameron.dev/hit/joels-rubbellos-k4x9q2/';
+  const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+  function track(kind, sid) {
+    if (!sid || isLocal) return;
+    try { fetch(STATS_URL + kind + '-' + sid, { keepalive: true }).catch(() => {}); } catch (e) {}
   }
 
   /* ---------- Formular ---------- */
@@ -413,6 +423,7 @@
       if (!res || !Array.isArray(res.g)) { fail('Dieses Codewort kennen wir nicht. Bitte genau so eingeben, wie du es bekommen hast.'); return; }
       const st = { code: code.toUpperCase(), res, open: Array(9).fill(false), done: false };
       save(st);
+      track('o', res.sid);
       if (motion) await G.to(form, { y: -20, opacity: 0, duration: .35, ease: 'power2.in' });
       showGame(st, false);
     } catch (err) {
@@ -536,6 +547,7 @@
   function finish(celebrate) {
     if (state.done && celebrate) return;
     state.done = true; save(state);
+    if (celebrate) track('d', state.res.sid);
     foil.classList.add('done');
     setTimeout(() => showResult(celebrate), motion ? 450 : 0);
   }
