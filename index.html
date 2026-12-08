@@ -404,6 +404,22 @@
     if (!sid || isLocal) return;
     try { fetch(STATS_URL + kind + '-' + sid, { keepalive: true }).catch(() => {}); } catch (e) {}
   }
+  // Push-Nachricht an Joel (ntfy). Bewusst ohne Codewort: Das Thema steht im Quellcode,
+  // ein mitgeschicktes Gewinner-Codewort könnte sonst jemand anderes einlösen.
+  const NTFY_TOPIC = 'rubbellos-joel-7hq2x9m4kd3w';
+  function notify(win) {
+    if (isLocal) return;
+    try {
+      fetch('https://ntfy.sh/', { method: 'POST', keepalive: true, body: JSON.stringify({
+        topic: NTFY_TOPIC,
+        title: win ? 'GEWINNER! Das Gewinner-Los wurde aufgedeckt' : 'Ein Los wurde freigerubbelt',
+        message: win ? 'Jemand hat 4 Flieger gefunden und sieht jetzt den Gutschein.' : 'Leider kein Gewinn. Tippe für deine Statistik.',
+        tags: [win ? 'tada' : 'snowflake'],
+        priority: win ? 5 : 3,
+        click: 'https://schurl01.github.io/weihnachts-rubbellos/statistik.html'
+      }) }).catch(() => {});
+    } catch (e) {}
+  }
 
   /* ---------- Formular ---------- */
   const form = $('#form'), input = $('#code'), msg = $('#msg'), go = $('#go');
@@ -547,7 +563,7 @@
   function finish(celebrate) {
     if (state.done && celebrate) return;
     state.done = true; save(state);
-    if (celebrate) track('d', state.res.sid);
+    if (celebrate) { track('d', state.res.sid); notify(!!state.res.w); }
     foil.classList.add('done');
     setTimeout(() => showResult(celebrate), motion ? 450 : 0);
   }

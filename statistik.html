@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Statistik</title>
+<style>
+  :root { --bg:#060b1d; --card:#121a38; --line:rgba(255,255,255,.12); --text:#f3f6ff; --muted:#9aa6c7; --gold:#f5c451; --green:#34d399; --red:#fb7185; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, 'Segoe UI', sans-serif; padding: 28px 16px 48px; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; color: var(--gold); font-size: 26px; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: 13.5px; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+  .tile, .box { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .tile b { display: block; font-size: 30px; line-height: 1.1; }
+  .tile span { color: var(--muted); font-size: 13px; }
+  .tile.win b { font-size: 20px; padding: 5px 0; }
+  .bar { height: 8px; border-radius: 8px; background: rgba(255,255,255,.08); overflow: hidden; margin-top: 10px; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, #c48a1c, #ffe7a3); width: 0; transition: width .4s; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+  tr:last-child td { border-bottom: 0; }
+  td.code { font-family: ui-monospace, Consolas, monospace; font-weight: 700; letter-spacing: .03em; }
+  tr.winner td.code { color: var(--gold); }
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .tag.none { background: rgba(255,255,255,.07); color: var(--muted); }
+  .tag.open { background: rgba(245,196,81,.16); color: var(--gold); }
+  .tag.done { background: rgba(52,211,153,.16); color: var(--green); }
+  .num { color: var(--muted); font-variant-numeric: tabular-nums; }
+  button { background: var(--gold); color: #241800; border: 0; border-radius: 10px; padding: 11px 16px; font-weight: 700; cursor: pointer; font-size: 15px; }
+  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); font-weight: 600; padding: 8px 12px; font-size: 13px; }
+  button:disabled { opacity: .5; }
+  input { width: 100%; background: #0b1230; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 17px; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 12px; }
+  input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+  #status, #lockMsg { color: var(--muted); font-size: 13px; }
+  .err { color: var(--red); }
+  .box { margin-top: 18px; font-size: 14px; }
+  .box h2 { margin: 0 0 6px; font-size: 16px; color: var(--gold); }
+  .box ol { margin: 6px 0 10px; padding-left: 20px; }
+  .box code { display: block; background: #0b1230; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; margin: 6px 0 10px; font-size: 14px; word-break: break-all; user-select: all; }
+  a { color: var(--gold); }
+  [hidden] { display: none !important; }
+  @media (max-width: 560px) { .tiles { grid-template-columns: 1fr; } th:nth-child(4), td:nth-child(4) { display: none; } th, td { padding: 9px 10px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Statistik</h1>
+
+  <section id="lock">
+    <p class="sub">Dieser Bereich ist geschützt.</p>
+    <form id="form" class="box" style="margin-top:0">
+      <input id="pw" type="password" placeholder="Passwort" autocomplete="current-password" autocapitalize="characters" spellcheck="false">
+      <button id="go" type="submit" style="width:100%">Öffnen</button>
+      <p id="lockMsg" style="margin:10px 0 0"></p>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <p class="sub">Nur für dich. Die Liste ist verschlüsselt und nur mit deinem Passwort lesbar.</p>
+
+    <div class="tiles">
+      <div class="tile"><b id="tOpen">–</b><span>von 24 Codewörtern eingegeben</span><div class="bar"><i id="bOpen"></i></div></div>
+      <div class="tile"><b id="tDone">–</b><span>von 24 Losen fertig gerubbelt</span><div class="bar"><i id="bDone"></i></div></div>
+      <div class="tile win"><b id="tWin">–</b><span>Gewinner-Los</span></div>
+    </div>
+
+    <div class="row"><span id="status">Lade …</span><button id="reload">Aktualisieren</button></div>
+
+    <table>
+      <thead><tr><th>#</th><th>Codewort</th><th>Status</th><th>Eingegeben / fertig</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="sub" style="margin-top:14px">„Eingegeben“ zählt jedes Gerät, auf dem das Codewort neu eingegeben wurde. Steht dort mehr als 1, wurde das Codewort auf mehreren Geräten oder in einem privaten Fenster benutzt.</p>
+
+    <div class="box">
+      <h2>Benachrichtigungen aufs Handy</h2>
+      <ol>
+        <li>Lade die kostenlose App <b>ntfy</b> (App Store oder Google Play).</li>
+        <li>Tippe in der App auf das Plus und trage dieses Thema ein:</li>
+      </ol>
+      <code id="topic">rubbellos-joel-7hq2x9m4kd3w</code>
+      <button id="copy" class="ghost" type="button">Thema kopieren</button>
+      <p style="margin:10px 0 0;color:var(--muted)">Ab dann bekommst du eine Meldung, sobald jemand ein Los fertig gerubbelt hat. Beim Gewinner-Los kommt eine besonders auffällige Meldung. Ohne App geht es auch im Browser: <a href="https://ntfy.sh/rubbellos-joel-7hq2x9m4kd3w" rel="noopener">ntfy.sh öffnen</a>.</p>
+    </div>
+
+    <p style="margin-top:18px"><button id="logout" class="ghost" type="button">Abmelden (Passwort auf diesem Gerät vergessen)</button></p>
+  </section>
+</main>
+<script>
+const STATS = 'https://abacus.jasoncameron.dev/get/joels-rubbellos-k4x9q2/';
+const KEY = 'rubbellos-statistik-pw';
+// Verschlüsselte Liste der Codewörter. Ohne Passwort nicht lesbar.
+const BLOB = {"salt":"wjwAMo76VqBED+BKcjAeHg==","iv":"mf2mfL2eg+WWlF3w","iter":250000,"ct":"g09uYK/Hlk5PTLTDNxIC6gVycRsm+NtpmGj5vTsZl1eHhHfUTWOopc8qRuZry4ozk7LScFACPMZzv8y6iWXCD7jRL4BBYS7HUR3Ujp4UXbmS95P3Wcea9s8J0/J28aPqE8w5L+zC420x2O235sagVvO7/MxAtIt65JbpFUwepKUgDLKAhFcphw/UEJiSuwd0/RPRTPVIGSg50+cBaUOJJ/2AVySsFmKGA6+2wesUdTd6LJMA/yGL4Vdyvc2aU9+aY/KOi0DeALd3SdzjFLULeJyIJwszMZxqUOkVHBnh3Ie1lnj7/w3X3XRSBEljqGHiDB2VXusm0C2EpOPAPnkOQdUp7k+YtlXsTVV5dEDVBtp8LDKSHHX5NZoRcKOxx65y1Ljmr1+OsPxXKzMPhLUVisxrft6U0xwgT1g5YM3fC7+VHk3WKAYfNk343fuMN7ApnE0rVCMUnnRAE4a2M74x4B00UwLFxXVa33yVQc2mq2vzn5fPB5eoynsRo+wOkSc8xVzYbQLjH/OW6KQHXZcP"};
+
+const $ = id => document.getElementById(id);
+const norm = s => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const hex = u8 => [...u8].map(b => b.toString(16).padStart(2, '0')).join('');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+let CODES = null, sids = null;
+
+async function unlock(pw) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(pw)), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64d(BLOB.salt), iterations: BLOB.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(BLOB.iv) }, key, b64d(BLOB.ct)); // wirft bei falschem Passwort
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+async function tryOpen(pw, silent) {
+  $('go').disabled = true;
+  $('lockMsg').textContent = 'Prüfe …';
+  try {
+    CODES = await unlock(pw);
+    try { localStorage.setItem(KEY, pw); } catch (e) {}
+    $('lock').hidden = true; $('app').hidden = false;
+    refresh();
+  } catch (e) {
+    try { localStorage.removeItem(KEY); } catch (e2) {}
+    $('lockMsg').innerHTML = silent ? '' : '<span class="err">Das Passwort stimmt nicht.</span>';
+  }
+  $('go').disabled = false;
+}
+
+// Los-Kennungen aus den Codewörtern berechnen (gleiche Rechnung wie auf der Webseite)
+async function loadSids() {
+  const js = await (await fetch('data.js?t=' + Date.now(), { cache: 'no-store' })).text();
+  const D = JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf('}') + 1));
+  const out = [];
+  for (const line of CODES) {
+    const code = line.replace(/\*\s*$/, '').trim();
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(code)), 'PBKDF2', false, ['deriveBits']);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: b64d(D.salt), iterations: D.iter, hash: 'SHA-256' }, base, 128));
+    const id = hex(bits);
+    out.push({ code, win: /\*\s*$/.test(line), sid: id.slice(0, 10), known: D.entries.some(e => e.id === id) });
+    $('status').textContent = 'Bereite vor … ' + out.length + '/' + CODES.length;
+  }
+  return out;
+}
+
+async function count(key) {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    try {
+      const r = await fetch(STATS + key, { cache: 'no-store' });
+      if (r.status === 404) return 0;
+      if (r.ok) return (await r.json()).value || 0;
+    } catch (e) {} // geblockte Anfrage (zu viele auf einmal) landet hier
+    $('status').textContent = 'Zähldienst bremst, warte kurz …';
+    await sleep(2500 * (attempt + 1));
+  }
+  throw new Error('Zähldienst antwortet nicht');
+}
+
+async function refresh() {
+  $('reload').disabled = true;
+  try {
+    if (!sids) sids = await loadSids();
+    let open = 0, done = 0, winState = 'noch nicht geöffnet';
+    const rows = [];
+    for (let i = 0; i < sids.length; i++) {
+      const s = sids[i];
+      $('status').textContent = 'Lese Zähler … ' + (i + 1) + '/' + sids.length;
+      // "fertig" nur abfragen, wenn das Codewort überhaupt eingegeben wurde (spart Anfragen)
+      const o = await count('o-' + s.sid);
+      const d = o ? await count('d-' + s.sid) : 0;
+      await sleep(350);
+      if (o) open++; if (d) done++;
+      const state = d ? 'done' : o ? 'open' : 'none';
+      if (s.win) winState = d ? 'aufgedeckt ✔' : o ? 'eingegeben, noch nicht fertig' : 'noch nicht geöffnet';
+      rows.push('<tr class="' + (s.win ? 'winner' : '') + '"><td class="num">' + (i + 1) + '</td><td class="code">' + esc(s.code) + (s.win ? ' ★' : '') + '</td>' +
+        '<td><span class="tag ' + state + '">' + ({ done: 'fertig gerubbelt', open: 'eingegeben', none: 'noch nicht' })[state] + '</span>' + (s.known ? '' : ' <span class="err">nicht in data.js!</span>') + '</td>' +
+        '<td class="num">' + o + ' / ' + d + '</td></tr>');
+    }
+    $('rows').innerHTML = rows.join('');
+    $('tOpen').textContent = open; $('tDone').textContent = done; $('tWin').textContent = winState;
+    $('bOpen').style.width = (open / sids.length * 100) + '%'; $('bDone').style.width = (done / sids.length * 100) + '%';
+    $('status').textContent = 'Stand: ' + new Date().toLocaleString('de-CH');
+  } catch (e) {
+    $('status').innerHTML = '<span class="err">Fehler: ' + esc(e.message) + '. Bist du online?</span>';
+  }
+  $('reload').disabled = false;
+}
+
+$('form').onsubmit = e => { e.preventDefault(); if ($('pw').value.trim()) tryOpen($('pw').value, false); };
+$('reload').onclick = refresh;
+$('logout').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('topic').textContent); $('copy').textContent = 'Kopiert ✔'; }
+  catch (e) { $('copy').textContent = 'Bitte von Hand markieren'; }
+};
+let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) {}
+if (saved) tryOpen(saved, true);
+</script>
+</body>
+</html>
